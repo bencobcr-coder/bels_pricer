@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bels · Peptide Pricer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root {
+    --bg: #080a0d;
+    --card: #0f1218;
+    --card2: #13161d;
+    --border: #1c2030;
+    --accent: #e8ff47;
+    --green: #3dffc0;
+    --text: #dde2ee;
+    --muted: #4a5268;
+    --label: #8891a8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 28px 16px 60px;
+  }
+
+  .app {
+    max-width: 1020px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 40px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .logo small {
+    display: block;
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    letter-spacing: 5px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-align: right;
+    line-height: 2;
+  }
+
+  /* Two column layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* Section labels */
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  /* Product cards */
+  .cards-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .product-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    transition: border-color 0.2s, opacity 0.2s;
+    user-select: none;
+  }
+
+  .product-card.excluded {
+    opacity: 0.4;
+  }
+
+  .product-card.included {
+    border-color: rgba(232,255,71,0.25);
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 10px;
+  }
+
+  .card-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Toggle switch */
+  .toggle {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 20px;
+    transition: background 0.2s;
+  }
+
+  .toggle input:checked + .toggle-track {
+    background: var(--accent);
+  }
+
+  .toggle-thumb {
+    position: absolute;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    top: 3px; left: 3px;
+    transition: transform 0.2s;
+    pointer-events: none;
+  }
+
+  .toggle input:checked ~ .toggle-thumb {
+    transform: translateX(16px);
+  }
+
+  .product-name {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .product-type {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    background: var(--card2);
+    padding: 2px 7px;
+    border-radius: 3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .product-tagline {
+    font-size: 11px;
+    color: var(--label);
+    line-height: 1.5;
+    margin-bottom: 10px;
+    font-style: italic;
+  }
+
+  .cost-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(232,255,71,0.4);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  .product-card.excluded input[type=range] { pointer-events: none; }
+
+  .markup-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    min-width: 44px;
+    text-align: right;
+  }
+
+  .sell-price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    text-align: right;
+    margin-top: 6px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 5px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+  }
+
+  .mode-btn.active {
+    background: rgba(232,255,71,0.12);
+    border-color: rgba(232,255,71,0.4);
+    color: var(--accent);
+  }
+
+  .mode-btn:hover:not(.active) {
+    border-color: #2a3048;
+    color: var(--label);
+  }
+
+  /* Preview panel */
+  .preview-panel {
+    position: sticky;
+    top: 24px;
+  }
+
+  .preview-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .preview-topbar {
+    background: var(--card2);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .preview-topbar span {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .item-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  /* Client-facing price list */
+  #client-list {
+    padding: 28px 24px 22px;
+    background: #ffffff;
+    color: #111;
+    font-family: 'Syne', sans-serif;
+    min-height: 200px;
+  }
+
+  .cl-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #111;
+  }
+
+  .cl-brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 2px;
+    color: #111;
+    line-height: 1;
+  }
+
+  .cl-brand small {
+    display: block;
+    font-family: 'Syne', sans-serif;
+    font-size: 9px;
+    letter-spacing: 4px;
+    color: #999;
+    font-weight: 600;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+
+  .cl-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: #999;
+    text-align: right;
+    line-height: 1.9;
+  }
+
+  .cl-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .cl-table thead tr { border-bottom: 1px solid #ddd; }
+
+  .cl-table th {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #aaa;
+    font-weight: 600;
+    padding: 6px 8px;
+    text-align: left;
+  }
+
+  .cl-table th:last-child { text-align: right; }
+
+  .cl-table tbody tr { border-bottom: 1px solid #f0f0f0; }
+
+  .cl-table td {
+    padding: 10px 8px;
+    font-size: 12px;
+    color: #222;
+    vertical-align: middle;
+  }
+
+  .cl-table td:last-child {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    color: #111;
+    vertical-align: top;
+    padding-top: 12px;
+  }
+
+  .cl-tagline {
+    display: block;
+    font-size: 9px;
+    color: #aaa;
+    font-style: italic;
+    margin-top: 2px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  .cl-type-badge {
+    display: inline-block;
+    font-size: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: #f4f4f4;
+    color: #aaa;
+    border-radius: 2px;
+    padding: 1px 5px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+
+  .cl-empty {
+    padding: 24px 8px;
+    font-size: 11px;
+    color: #bbb;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  .cl-footer {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: #ccc;
+  }
+
+  /* Export */
+  .export-row {
+    display: flex;
+    gap: 10px;
+    padding: 14px 16px;
+    background: var(--card2);
+    border-top: 1px solid var(--border);
+  }
+
+  .btn {
+    flex: 1;
+    padding: 11px;
+    border: none;
+    border-radius: 7px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+  .btn-img { background: var(--accent); color: #111; }
+
+  .btn-pdf {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid rgba(232,255,71,0.35);
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--accent);
+    color: #111;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 10px 22px;
+    border-radius: 6px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s, transform 0.3s;
+    z-index: 9999;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 740px) {
+    .layout { grid-template-columns: 1fr; }
+    .preview-panel { position: static; }
+    .app-header { flex-direction: column; gap: 8px; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="app-header">
+    <div class="logo">
+      <small>Bels</small>
+      Peptide Pricer
+    </div>
+    <div class="header-right">
+      TOGGLE PRODUCTS ON/OFF<br>
+      SET MARKUP PER PRODUCT<br>
+      EXPORT FOR CLIENT
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT -->
+    <div>
+      <div class="section-label">Products &amp; Markup</div>
+      <div class="cards-list" id="cards"></div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="preview-panel">
+      <div class="preview-wrap">
+        <div class="preview-topbar">
+          <span>Client Preview</span>
+          <span class="item-count" id="item-count">0 items</span>
+        </div>
+
+        <div id="client-list">
+          <div class="cl-header">
+            <div class="cl-brand">
+              <small>Bels</small>
+              PEPTIDE CATALOGUE
+            </div>
+            <div class="cl-meta" id="cl-date"></div>
+          </div>
+          <table class="cl-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th style="text-align:right">Price (ZAR)</th>
+              </tr>
+            </thead>
+            <tbody id="cl-rows"></tbody>
+          </table>
+          <div class="cl-footer">
+            <span>BELS · AUTHORISED DISTRIBUTOR</span>
+            <span>PRICES SUBJECT TO CHANGE · VAT EXCL.</span>
+          </div>
+        </div>
+
+        <div class="export-row">
+          <button class="btn btn-img" id="btn-img" onclick="exportImage()">⬇ Save Image</button>
+          <button class="btn btn-pdf" id="btn-pdf" onclick="exportPDF()">⬇ Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const PRODUCTS = [
+    // ── GH & Peptides ──
+    { id: 'amino',    name: '5-Amino-1MQ',           type: 'Vial', spec: '10mg / 2ml',      cost: 600,  tagline: 'Inhibits an enzyme that breaks down NAD+, boosting cellular energy, metabolism and fat burning at a mitochondrial level.' },
+    { id: 'bpc',      name: 'BPC-157',               type: 'Vial', spec: '5000mcg / 2ml',   cost: 400,  tagline: 'Accelerates healing of muscles, tendons & gut lining. Reduces inflammation and speeds up injury recovery.' },
+    { id: 'cjc',      name: 'CJC-1295 with DAC',     type: 'Vial', spec: '2mg / 2ml',       cost: 500,  tagline: 'Long-acting growth hormone releasing hormone analogue. Increases GH and IGF-1 levels for muscle growth, fat loss and recovery.' },
+    { id: 'ghrp6',    name: 'GHRP-6',                type: 'Vial', spec: '10mg / 2ml',      cost: 390,  tagline: 'Stimulates the pituitary to release growth hormone. Supports muscle gain, fat loss, recovery and increased appetite.' },
+    { id: 'hcg',      name: 'HCG (Pregnyl)',          type: 'Vial', spec: '5000 IU / 2ml',   cost: 390,  tagline: 'Mimics LH to stimulate natural testosterone production. Used for post-cycle recovery and fertility support.' },
+    { id: 'hgh',      name: 'HGH (rDNA Origin)',      type: 'Vial', spec: '10IU · 10×2ml',  cost: 2450, tagline: 'Recombinant human growth hormone for muscle growth, fat loss, anti-ageing and improved recovery. The gold standard.' },
+    { id: 'hghfrag',  name: 'HGH Fragment 177-191',  type: 'Vial', spec: '2000mcg / 2ml',   cost: 450,  tagline: 'The fat-burning fragment of HGH without the blood sugar side effects. Targets stubborn adipose tissue directly.' },
+    { id: 'igf',      name: 'IGF-1 LR3',             type: 'Vial', spec: '100mg · 10×2ml',  cost: 2400, tagline: 'Potent anabolic peptide that drives muscle cell growth, nutrient uptake and fat metabolism. Works independently of GH.' },
+    { id: 'pt',       name: 'PT-141',                type: 'Vial', spec: '10mg / 2ml',      cost: 480,  tagline: 'Boosts libido and sexual function in both men and women. Works directly on the nervous system, not hormones.' },
+    { id: 'mt2',      name: 'Melanotan II',           type: 'Vial', spec: '10mg / 2ml',      cost: 390,  tagline: 'Stimulates melanin production for a deep, lasting tan without sun exposure. Also known to suppress appetite and boost libido.' },
+    { id: 'mots',     name: 'Mots-C',                type: 'Vial', spec: '10mg / 2ml',      cost: 440,  tagline: 'Enhances metabolism, energy and endurance at a cellular level. Supports fat loss and insulin sensitivity.' },
+    { id: 'nad',      name: 'NAD+',                  type: 'Vial', spec: 'Standard vial',   cost: 1500, tagline: 'Fuels cellular energy production and DNA repair. Combats fatigue, brain fog and the effects of ageing.' },
+    { id: 'pegmgf',   name: 'PEG MGF',               type: 'Vial', spec: '200mcg · 10×2ml', cost: 2200, tagline: 'Pegylated mechano growth factor that activates muscle stem cells post-exercise. Accelerates repair and hypertrophy.' },
+    { id: 'tb',       name: 'TB500',                 type: 'Vial', spec: '5000mcg / 2ml',   cost: 490,  tagline: 'Promotes tissue repair, reduces inflammation and improves flexibility. Ideal for injury recovery and joint health.' },
+    // ── Stacks ──
+    { id: 'wolverine', name: 'Wolverine Stack',       type: 'Stack', spec: 'TB500 + BPC-157 pen', cost: 1700, tagline: 'The ultimate recovery combo — TB500 and BPC-157 combined in one pen. Accelerates healing of muscles, tendons, joints and soft tissue faster than either peptide alone.' },
+    // ── Weight Loss & Beauty — Vials ──
+    { id: 'cag10',    name: 'Cagrilintide 10',        type: 'Vial', spec: '10mg / 2ml',      cost: 1350, tagline: 'Long-acting amylin analogue that reduces appetite and slows gastric emptying. Works synergistically with GLP-1 agents for enhanced weight loss.' },
+    { id: 'cag5',     name: 'Cagrilintide 5',         type: 'Vial', spec: '5mg / 2ml',       cost: 750,  tagline: 'Lower-dose amylin analogue for appetite control and weight management. Ideal as a starter dose or for stacking.' },
+    { id: 'ghkcu',    name: 'GHK-Cu (Copper Peptide)',type: 'Vial', spec: '100mg / 2ml',     cost: 750,  tagline: 'Boosts collagen and elastin production, reduces fine lines and supports skin firmness. Also promotes hair follicle health, wound healing and tissue repair.' },
+    { id: 'reta',     name: 'Retatrutide 32',         type: 'Vial', spec: '32mg / 2ml',      cost: 1450, tagline: 'Triple-action weight loss peptide targeting GLP-1, GIP and glucagon. Clinically shown to reduce body weight significantly.' },
+    { id: 'sema',     name: 'Semaglutide 10',         type: 'Vial', spec: '10mg / 2ml',      cost: 900,  tagline: 'GLP-1 receptor agonist that suppresses appetite and regulates blood sugar. The active ingredient behind Ozempic and Wegovy.' },
+    { id: 'tirza',    name: 'Tirzepatide 30',         type: 'Vial', spec: '30mg / 2ml',      cost: 1450, tagline: 'Dual GIP/GLP-1 agonist for powerful appetite suppression and weight loss. The active ingredient in Mounjaro — outperforms semaglutide in trials.' },
+    // ── Weight Loss & Beauty — Pens ──
+    { id: 'semapen',  name: 'Semaglutide 10 Pen',    type: 'Pen',  spec: '10mg pre-filled',  cost: 1450, tagline: 'GLP-1 appetite suppressant in a pre-filled pen. No mixing, no measuring — just dial and inject. Convenience at its best.' },
+    { id: 'tirsema',  name: 'TirSema 44 Pen',        type: 'Pen',  spec: '40mg Tirz + 4mg Sema', cost: 2150, tagline: 'Powerful dual-action combo of Tirzepatide and Semaglutide in one pen. Maximum appetite suppression and weight loss potential.' },
+    { id: 'retapen',  name: 'Retatrutide 32 Pen',    type: 'Pen',  spec: '32mg pre-filled',  cost: 2100, tagline: 'Triple-action weight loss formula in a pre-filled pen. GLP-1, GIP and glucagon receptor activation — no mixing required.' },
+    { id: 'tirzapen', name: 'Tirzepatide 30 Pen',    type: 'Pen',  spec: '30mg pre-filled',  cost: 1850, tagline: 'Dual GIP/GLP-1 weight loss pen. Clinical-grade appetite suppression with the convenience of a pre-filled, easy-dose pen.' },
+  ];
+
+  // State: price mode is 'rand' (R5 steps) or 'pct' (% markup)
+  const state = {};
+  PRODUCTS.forEach(p => { state[p.id] = { mode: 'rand', randAdd: 100, pct: 30, included: true }; });
+
+  const fmt = n => 'R ' + Math.round(n).toLocaleString('en-ZA');
+
+  function getSellPrice(p) {
+    const s = state[p.id];
+    if (s.mode === 'rand') return p.cost + s.randAdd;
+    return Math.ceil(p.cost * (1 + s.pct / 100));
+  }
+
+  // Build cards
+  const cardsEl = document.getElementById('cards');
+  PRODUCTS.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'product-card included';
+    card.id = 'card-' + p.id;
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-left">
+          <label class="toggle">
+            <input type="checkbox" checked id="chk-${p.id}" onchange="onToggle('${p.id}', this.checked)">
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+          <span class="product-name">${p.name}</span>
+        </div>
+        <span class="product-type">${p.type}</span>
+      </div>
+      <div class="product-tagline">${p.tagline}</div>
+      <div class="cost-line">Cost: ${fmt(p.cost)} &nbsp;·&nbsp; ${p.spec}</div>
+      <div class="mode-toggle-row" style="display:flex;gap:8px;margin-bottom:10px;">
+        <button class="mode-btn active" id="mbrand-${p.id}" onclick="setMode('${p.id}','rand')">R + amount</button>
+        <button class="mode-btn" id="mbpct-${p.id}" onclick="setMode('${p.id}','pct')">% markup</button>
+      </div>
+      <div id="ctrl-rand-${p.id}" class="slider-row">
+        <input type="range" min="0" max="2000" step="5" value="100"
+          id="slider-rand-${p.id}" oninput="onSlideRand('${p.id}', this.value)">
+        <span class="markup-badge" id="badge-${p.id}">+R100</span>
+      </div>
+      <div id="ctrl-pct-${p.id}" class="slider-row" style="display:none;">
+        <input type="range" min="5" max="150" step="5" value="30"
+          id="slider-pct-${p.id}" oninput="onSlidePct('${p.id}', this.value)">
+        <span class="markup-badge" id="badgepct-${p.id}">+30%</span>
+      </div>
+      <div class="sell-price" id="sell-${p.id}">${fmt(p.cost + 100)}</div>
+    `;
+    cardsEl.appendChild(card);
+  });
+
+  function setMode(id, mode) {
+    state[id].mode = mode;
+    document.getElementById('ctrl-rand-' + id).style.display = mode === 'rand' ? 'flex' : 'none';
+    document.getElementById('ctrl-pct-' + id).style.display  = mode === 'pct'  ? 'flex' : 'none';
+    document.getElementById('mbrand-' + id).classList.toggle('active', mode === 'rand');
+    document.getElementById('mbpct-'  + id).classList.toggle('active', mode === 'pct');
+    const p = PRODUCTS.find(x => x.id === id);
+    document.getElementById('sell-' + id).textContent = fmt(getSellPrice(p));
+    renderPreview();
+  }
+
+  function onSlideRand(id, val) {
+    state[id].randAdd = parseInt(val);
+    const p = PRODUCTS.find(x => x.id === id);
+    document.getElementById('badge-' + id).textContent = '+R' + parseInt(val).toLocaleString('en-ZA');
+    document.getElementById('sell-' + id).textContent = fmt(getSellPrice(p));
+    renderPreview();
+  }
+
+  function onSlidePct(id, val) {
+    state[id].pct = parseInt(val);
+    const p = PRODUCTS.find(x => x.id === id);
+    document.getElementById('badgepct-' + id).textContent = '+' + val + '%';
+    document.getElementById('sell-' + id).textContent = fmt(getSellPrice(p));
+    renderPreview();
+  }
+
+  function onToggle(id, checked) {
+    state[id].included = checked;
+    const card = document.getElementById('card-' + id);
+    card.classList.toggle('included', checked);
+    card.classList.toggle('excluded', !checked);
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const tbody = document.getElementById('cl-rows');
+    tbody.innerHTML = '';
+    const included = PRODUCTS.filter(p => state[p.id].included);
+    document.getElementById('item-count').textContent = included.length + ' item' + (included.length !== 1 ? 's' : '');
+
+    const btnImg = document.getElementById('btn-img');
+    const btnPdf = document.getElementById('btn-pdf');
+    btnImg.disabled = included.length === 0;
+    btnPdf.disabled = included.length === 0;
+
+    if (included.length === 0) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td colspan="2" class="cl-empty">NO PRODUCTS SELECTED</td>`;
+      tbody.appendChild(tr);
+      return;
+    }
+
+    included.forEach(p => {
+      const price = getSellPrice(p);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${p.name}<span class="cl-type-badge">${p.type}</span><span class="cl-tagline">${p.tagline}</span></td>
+        <td>${fmt(price)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Date
+  const now = new Date();
+  document.getElementById('cl-date').innerHTML =
+    `PRICE LIST<br>${now.toLocaleDateString('en-ZA', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()}<br>ZAR · VAT EXCL.`;
+
+  renderPreview();
+
+  // Toast
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // Export image
+  async function exportImage() {
+    const el = document.getElementById('client-list');
+    showToast('Generating image...');
+    const canvas = await html2canvas(el, { scale: 3, backgroundColor: '#ffffff', useCORS: true });
+    const link = document.createElement('a');
+    link.download = 'Bels-Price-List.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Image saved ✓');
+  }
+
+  // Export PDF
+  async function exportPDF() {
+    const el = document.getElementById('client-list');
+    showToast('Preparing PDF...');
+    const canvas = await html2canvas(el, { scale: 3, backgroundColor: '#ffffff', useCORS: true });
+    const imgData = canvas.toDataURL('image/png');
+    const printWin = window.open('', '_blank');
+    printWin.document.write(`<!DOCTYPE html><html><head><title>Bels Price List</title>
+      <style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;}img{width:100%;display:block;}
+      @page{margin:0;size:A4;}@media print{body{margin:0;}}</style></head>
+      <body><img src="${imgData}"><script>window.onload=()=>{window.print();}<\/script></body></html>`);
+    printWin.document.close();
+    showToast('PDF dialog opened ✓');
+  }
+</script>
+</body>
+</html>
